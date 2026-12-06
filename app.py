@@ -220,11 +220,11 @@ def page_home():
     st.title("🌀 Wind Tunnel Nozzle + Diffuser Virtual Lab")
     st.markdown(
         "#### AME 310 Interactive Thermodynamics Project · SSSF combination: **nozzle + diffuser**\n"
-        "The contraction section of the low-speed wind tunnel (12×12 ft → 4×4 ft) is a **nozzle**: "
-        "it trades enthalpy and pressure for speed. The diffuser (4×4 ft → 5×5 ft, 2.5° half-angle) "
-        "does the reverse, recovering pressure before the fan. Operate the tunnel, change the air "
-        "state and the areas, pick between two nozzle/diffuser shapes, and see the consequences "
-        "in real time.")
+        "The contraction section of the low-speed wind tunnel is modeled as a nozzle, trading "
+        "enthalpy and pressure for speed so that it can reach a max speed within the test section. "
+        "The diffuser at the end of the wind tunnel reverses this process to interface with the fan. "
+        "Change the area, speed, different nozzle/diffuser shapes, and see the visualizations within "
+        "the model of how different parameters change features of the wind tunnel.")
     components.html(render([tunnel_payload(*_home_case(), "PDR tunnel - Shape A at 27.5 m/s")],
                            key="home", height=330), height=380)
     cols = st.columns(4)
@@ -243,9 +243,6 @@ def page_home():
             st.markdown(f"<div class='card'><h4>{title}</h4><p>{text}</p></div>", unsafe_allow_html=True)
             st.button(f"Open {page}", key="go_" + page, use_container_width=True,
                       on_click=lambda p=page: st.session_state.update(page=p))
-    st.info("Note: per the project instructions, the topic must be approved by the instructor "
-            "before development. This app models SSSF option 2 (combination of 2-3 devices: "
-            "nozzle + diffuser).", icon="📝")
 
 
 @st.cache_data(show_spinner=False)
@@ -569,12 +566,12 @@ def page_theory():
 """)
     st.markdown("### Data from the Wind Tunnel PDR")
     st.dataframe(pd.DataFrame([
-        ["Settling section", "12 × 12 ft, 2.4 ft long, honeycomb + 2 × 6-mesh SS304 screens", "Slides 24-28"],
-        ["Contraction", "12 × 12 ft → 4 × 4 ft (CR = 9); length assumed 12 ft", "Slides 30-31"],
-        ["Test section", "4 × 4 ft, 17 ft long; 41 m³/s design flow", "TSG-002, TSG-010"],
-        ["Diffuser", "4 × 4 ft → 5 × 5 ft over 11.45 ft, 2.5° half-angle", "DIF-002…006"],
-        ["Envelope", "≤ 50 ft long, ≤ 13 × 13 ft", "WTS-006"],
-    ], columns=["Section", "Value used", "Source"]), hide_index=True, use_container_width=True)
+        ["Settling section", "12 × 12 ft, 2.4 ft long, honeycomb + 2 × 6-mesh SS304 screens"],
+        ["Contraction", "12 × 12 ft → 4 × 4 ft (CR = 9); length assumed 12 ft"],
+        ["Test section", "4 × 4 ft, 17 ft long; 41 m³/s design flow"],
+        ["Diffuser", "4 × 4 ft → 5 × 5 ft over 11.45 ft, 2.5° half-angle"],
+        ["Envelope", "≤ 50 ft long, ≤ 13 × 13 ft"],
+    ], columns=["Section", "Value used"]), hide_index=True, use_container_width=True)
     st.markdown("### The two shapes")
     for k in "AB":
         g = SHAPES[k]
