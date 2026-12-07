@@ -356,7 +356,7 @@ def page_missions():
 
 CASE_DEFAULTS = {
     1: dict(name="PDR design", speed=27.5, T_C=20.0, v=0.8409, A_out=ctl.DEFAULTS["A_out"]),
-    2: dict(name="Larger diffuser exit", speed=27.5, T_C=20.0, v=0.8409, A_out=2.8),
+    2: dict(name="Larger outlet (5.64 ft dia.)", speed=27.5, T_C=20.0, v=0.8409, A_out=2.323),
 }
 
 
@@ -393,7 +393,8 @@ def _case_controls(col, idx):
 def page_comparison():
     st.title("⚖️ Comparison Mode")
     st.caption("Two operating cases of the PDR tunnel solved with the same model. By default "
-               "Case 2 enlarges the diffuser exit from 5×5 ft (2.32 m²) to 2.8 m² at the same "
+               "Case 2 enlarges the circular diffuser outlet from 5 ft (1.82 m²) to 5.64 ft diameter "
+               "(2.32 m², the area of a 5×5 ft square) at the same "
                "test-section speed. Change any speed, temperature, specific volume, area or "
                "diffuser length to compare other conditions.")
     with st.expander("Case set-up", expanded=True):
@@ -557,7 +558,8 @@ def page_theory():
 7. Irreversibilities are lumped as total-pressure losses: smooth-wall friction (Darcy, Prandtl law, D_h = side), honeycomb + 2 screens (K = 2.0 based on settling q), and a diffuser expansion loss k_e(θ) from Eckert, Mort & Jope (NASA TN D-8243) using the equivalent-cone half-angle.
 8. Separation in the diffuser is represented only through k_e(θ) (> 5° = separated); the smooth 5th-order contraction is assumed to stay attached.
 9. Open-circuit tunnel: intake total pressure = inlet state; jet leaves the fan at intake static pressure.
-10. Fan rating (15 kW) and contraction length (12 ft) are not in the PDR and are assumed.
+10. Fan rating (25 kW) and contraction length (12 ft) are not in the PDR and are assumed.
+11. The diffuser's square-to-circle transition is modeled with a wall height growing linearly from 4 ft to 5 ft while the section blends from square to circle: A = h²[1 − (1 − π/4)ξ].
 """)
     st.markdown("### Numerical methods")
     st.markdown("""
@@ -571,7 +573,7 @@ def page_theory():
         ["Settling section", "12 × 12 ft, 2.4 ft long, honeycomb + 2 × 6-mesh SS304 screens"],
         ["Contraction", "12 × 12 ft → 4 × 4 ft (CR = 9); length assumed 12 ft"],
         ["Test section", "4 × 4 ft, 17 ft long; 41 m³/s design flow"],
-        ["Diffuser", "4 × 4 ft → 5 × 5 ft over 11.45 ft, 2.5° half-angle"],
+        ["Diffuser", "4 × 4 ft square → 5 ft diameter circle over 11.45 ft, 2.5° half-angle"],
         ["Envelope", "≤ 50 ft long, ≤ 13 × 13 ft"],
     ], columns=["Section", "Value used"]), hide_index=True, use_container_width=True)
     st.markdown("### Tunnel geometry")

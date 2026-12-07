@@ -14,7 +14,7 @@ SEPARATION_ANGLE_DEG = 5.0      # equivalent-cone half-angle where diffusers sta
 CAUTION_ANGLE_DEG = 3.5
 CR_MIN, CR_MAX = 6.0, 12.0      # usual contraction-ratio design window
 MACH_INCOMPRESSIBLE = 0.3
-DEFAULT_FAN_RATING_W = 15_000.0  # assumed fan motor rating (not in slides)
+DEFAULT_FAN_RATING_W = 25_000.0  # assumed fan motor rating (not in slides)
 
 
 @dataclass

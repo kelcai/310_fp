@@ -190,8 +190,8 @@ def march(geom, op, mdot, n_cells=400, tol=1e-12):
     _validate(geom, op)
     x = _grid(geom, n_cells)
     n = len(x)
-    s = geom.side(x)
-    A = s * s
+    s = geom.side(x)          # wall height (= hydraulic diameter)
+    A = geom.area(x)
     _, x1, x2, x3, x4 = geom.stations
     L = geom.length
 
@@ -237,7 +237,7 @@ def march(geom, op, mdot, n_cells=400, tol=1e-12):
         q = 0.5 * rhoi * Vi * Vi
         mech = dict.fromkeys(losses, 0.0)
         if op.include_losses and Vi > 0:
-            Dh = s[i]                          # hydraulic diameter of a square
+            Dh = s[i]                          # hydraulic diameter (square side / circle D)
             Rei = rhoi * Vi * Dh / viscosity(Ti)
             f = friction_factor(Rei)
             dpf = -f / Dh * q
@@ -252,8 +252,7 @@ def march(geom, op, mdot, n_cells=400, tol=1e-12):
                 mech["friction_diffuser"] = dpf
                 if dA_diff > 0 and q_diff_in is not None:
                     # dA/dx of the diffuser wall at this node
-                    s_ts, s_out = math.sqrt(geom.A_ts), math.sqrt(geom.A_out)
-                    dAdx = 2 * s[i] * (s_out - s_ts) / geom.L_diff
+                    dAdx = float(geom.dA_dx_diffuser(x[i]))
                     mech["diffuser_expansion"] = -K_ex * q_diff_in * dAdx / dA_diff
         dT0 = qdot_per_m / (mdot * CP_AIR) if mdot > 0 else 0.0
         # Rayleigh-line total-pressure change due to heat addition
@@ -307,7 +306,7 @@ def _zero_flow(geom, op, n_cells):
     T = np.full(n, op.T_in)
     P = np.full(n, op.P_in)
     z = np.zeros(n)
-    return FlowSolution(geom=geom, op=op, mdot=0.0, x=x, A=s * s, s=s, M=z, V=z.copy(),
+    return FlowSolution(geom=geom, op=op, mdot=0.0, x=x, A=geom.area(x), s=s, M=z, V=z.copy(),
                         T=T, P=P, rho=P / (R_AIR * T), P0=P.copy(), T0=T.copy(),
                         Re=z.copy(), Q_cum=z.copy(),
                         loss_breakdown=dict(settling=0.0, friction_contraction=0.0,

@@ -98,10 +98,10 @@ def control_panel(show_save=True):
               disabled="A_in" in L)
     sb.slider("Test-section (nozzle exit) area A₂ [m²]", 0.6, 3.0, key="c_A_ts", step=0.001,
               format="%.3f", disabled="A_ts" in L)
-    sb.slider("Diffuser exit area A₃ [m²]", 0.6, 5.0, key="c_A_out", step=0.001, format="%.3f",
+    sb.slider("Diffuser exit area A₃ (circular outlet) [m²]", 0.6, 5.0, key="c_A_out", step=0.001, format="%.3f",
               disabled="A_out" in L)
     a1, a2, a3 = (st.session_state[k] for k in ("c_A_in", "c_A_ts", "c_A_out"))
-    sb.caption(f"Squares: {a1**.5/FT:.2f} ft → {a2**.5/FT:.2f} ft → {a3**.5/FT:.2f} ft · "
+    sb.caption(f"Square {a1**.5/FT:.2f} ft → square {a2**.5/FT:.2f} ft → circle Ø{(4*a3/3.141592653589793)**.5/FT:.2f} ft · "
                f"CR = {a1/a2:.2f} · diffuser AR = {a3/a2:.3f}")
 
     with sb.expander("Advanced geometry & operation"):
@@ -115,7 +115,7 @@ def control_panel(show_save=True):
                   disabled="fan_eff" in L)
         st.slider("Fan motor rating [kW]", 5.0, 60.0, key="c_fan_rating_kW", step=0.5,
                   disabled="fan_rating_kW" in L,
-                  help="Not specified in the PDR; 15 kW assumed.")
+                  help="Not specified in the PDR; 25 kW assumed.")
         st.checkbox("Include losses (uncheck → ideal isentropic flow)", key="c_include_losses",
                     disabled="include_losses" in L)
         st.select_slider("Solver grid cells", [50, 100, 200, 400, 800, 1600], key="c_n_cells")

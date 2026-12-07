@@ -65,8 +65,8 @@ def _m3(geom, perf):
     th = geom.diffuser_equiv_cone_half_angle_deg
     return [
         Criterion("Diffuser attached (cone half-angle <= 5 deg)", f"{th:.2f} deg", th <= 5.0),
-        Criterion("Diffuser pressure recovery Cp >= 0.38", f"{perf.diffuser_Cp:.3f}",
-                  perf.diffuser_Cp >= 0.38),
+        Criterion("Diffuser pressure recovery Cp >= 0.22", f"{perf.diffuser_Cp:.3f}",
+                  perf.diffuser_Cp >= 0.22),
         Criterion("Test-section speed >= 25 m/s", f"{perf.V_ts:.1f} m/s", perf.V_ts >= 25),
     ]
 
@@ -75,7 +75,7 @@ def _m4(geom, perf):
     return [
         Criterion("Test-section speed 25 - 28 m/s", f"{perf.V_ts:.1f} m/s",
                   25 <= perf.V_ts <= 28),
-        Criterion("Energy ratio >= 1.9", f"{perf.energy_ratio:.2f}", perf.energy_ratio >= 1.9),
+        Criterion("Energy ratio >= 1.3", f"{perf.energy_ratio:.2f}", perf.energy_ratio >= 1.3),
         _no_warnings(perf),
     ]
 
@@ -118,13 +118,13 @@ MISSIONS = [
     Mission(
         key="m3", title="3. Squeeze it in",
         briefing="The lab is too short for the full 11.45 ft diffuser, so it has been "
-                 "cut to 4 ft. With the original 5x5 ft exit the walls now open at ~8 deg "
-                 "and the flow stalls. Resize the diffuser exit so the flow stays "
+                 "cut to 2 ft. With the original 5 ft diameter outlet the walls now open at "
+                 "~7 deg (equivalent cone) and the flow stalls. Resize the diffuser exit so the flow stays "
                  "attached but still recovers useful pressure.",
         lesson="Ideal recovery Cp_i = 1 - 1/AR^2 grows with area ratio, but a short "
                "diffuser with a large AR has a steep wall angle and separates "
                "(k_e jumps above 5 deg). The best design sits just under the stall angle.",
-        setup=dict(_STD, speed=27.5, L_diff=round(4 * FT, 3)),
+        setup=dict(_STD, speed=27.5, L_diff=round(2 * FT, 3)),
         locked={"A_in", "A_ts", "T_C", "v", "L_contr", "L_diff"},
         check=_m3, hint="Lower A_out until the separation warning clears; check Cp."),
     Mission(

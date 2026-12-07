@@ -2,7 +2,7 @@
 import math
 import pytest
 
-from physics.geometry import PDR_TUNNEL, FT
+from physics.geometry import PDR_TUNNEL, FT, A_EXIT_PDR
 from physics.properties import CP_AIR, R_AIR, GAMMA
 from physics.solver import (solve, march, OperatingPoint, solve_subsonic_mach,
                             mass_flow_parameter, ChokedFlowError, InvalidInputError, MFP_MAX)
@@ -26,6 +26,9 @@ def test_pdr_geometry():
     assert g.contraction_ratio == pytest.approx(9.0)
     assert g.diffuser_wall_half_angle_deg == pytest.approx(2.5, abs=0.01)   # DIF-006
     assert g.L_diff == pytest.approx(11.45 * FT)                              # DIF-003
+    assert g.D_out == pytest.approx(5 * FT)                                   # DIF-004 circle
+    assert g.area(g.stations[4]) == pytest.approx(math.pi / 4 * (5 * FT) ** 2)
+    assert g.area(g.stations[3]) == pytest.approx((4 * FT) ** 2)
 
 
 def test_mach_solver_roundtrip():
@@ -85,6 +88,15 @@ def test_tolerance_independence():
     assert all(abs(r["P0_loss"] - ref) / ref < 1e-7 for r in rows)
 
 
+def test_diffuser_area_derivative():
+    import numpy as np
+    g = PDR_TUNNEL
+    x = np.linspace(g.stations[3] + 0.01, g.stations[4] - 0.01, 7)
+    h = 1e-6
+    fd = (g.area(x + h) - g.area(x - h)) / (2 * h)
+    assert np.allclose(fd, g.dA_dx_diffuser(x), rtol=1e-5)
+
+
 def test_diffuser_loss_continuous():
     for t in (1.5, 5.0):
         assert diffuser_expansion_coefficient(t - 1e-9) == pytest.approx(
@@ -93,7 +105,7 @@ def test_diffuser_loss_continuous():
 
 def test_short_diffuser_separates_pdr_does_not():
     wa = [w.title for w in evaluate(solve(PDR_TUNNEL, OperatingPoint())).warnings]
-    short = PDR_TUNNEL.with_changes(L_diff=4 * FT)
+    short = PDR_TUNNEL.with_changes(L_diff=2 * FT)
     wb = [w.title for w in evaluate(solve(short, OperatingPoint())).warnings]
     assert "Diffuser flow separation" not in wa
     assert "Diffuser flow separation" in wb
@@ -125,8 +137,8 @@ def test_missions_are_winnable():
     winners = {
         "m1": dict(speed=27.5),
         "m2": dict(speed=27.5),
-        "m3": dict(A_out=1.95),
-        "m4": dict(speed=27.0, A_in=(12 * FT) ** 2, A_out=(5 * FT) ** 2),
+        "m3": dict(A_out=1.70),
+        "m4": dict(speed=27.0, A_in=(12 * FT) ** 2, A_out=A_EXIT_PDR),
         "m5": dict(speed=25.5, A_out=3.0, L_diff=5.0),
     }
     for m in MISSIONS:
