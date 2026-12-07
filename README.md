@@ -1,18 +1,15 @@
 # Wind Tunnel Nozzle + Diffuser Virtual Lab (AME 310 Final Project)
 
 An interactive thermodynamics "virtual laboratory" for **SSSF option 2 - a combination
-of two steady-flow devices: a nozzle and a diffuser**. The nozzle is the **contraction
+of two steady-flow devices: a nozzle and a diffuser**. The nozzle is modeled as the **contraction
 section** and the diffuser is the **diffuser section** of the low-speed wind tunnel from
-the Wind Tunnel PDR (12×12 ft settling chamber → 4×4 ft test section → 5×5 ft diffuser exit).
+the Wind Tunnel PDR dimensions (12×12 ft settling chamber → 4×4 ft test section → 5×5 ft diffuser exit).
 
 Players operate the tunnel (fan start/stop, speed set-point), change the intake
 **temperature**, **specific volume**, the **areas** and the nozzle/diffuser lengths, and see the
 flow respond in an animated tunnel, live plots and engineering metrics.
 
 ![Home](docs/screenshots/home.png)
-
-> **Instructor approval:** the project instructions require the topic to be approved
-> before development. Confirm the nozzle + diffuser (SSSF combination) topic with the instructor.
 
 ## Run it
 
