@@ -96,11 +96,6 @@ def evaluate(sol, fan_rating_W=DEFAULT_FAN_RATING_W):
         warns.append(Warning_("caution", "Very high contraction ratio",
             f"CR = {cr:.1f} > {CR_MAX:.0f}: diminishing flow-quality returns and a very "
             "large, expensive settling section (WTS-006 envelope is 13 x 13 ft)."))
-    if g.contraction_profile == "linear" and g.contraction_wall_half_angle_deg > 15:
-        warns.append(Warning_("caution", "Sharp contraction corners",
-            f"Conical contraction with {g.contraction_wall_half_angle_deg:.0f} deg walls: "
-            "the sudden change in wall slope creates local adverse pressure gradients "
-            "at the inlet corner (separation risk not captured by the 1-D model)."))
     if math.sqrt(g.A_in) > 13 * 0.3048 + 1e-9:
         warns.append(Warning_("caution", "Exceeds tunnel envelope",
             "Settling section is wider than the 13 x 13 ft limit (WTS-006)."))

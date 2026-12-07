@@ -1,15 +1,15 @@
 """Streamlit control panel and session-state helpers (UI only)."""
 import streamlit as st
 
-from physics.geometry import SHAPES, SHAPE_BLURBS, FT, A_SETTLING_PDR, A_TEST_PDR, A_EXIT_PDR
+from physics.geometry import PDR_TUNNEL, FT, A_SETTLING_PDR, A_TEST_PDR, A_EXIT_PDR
 from physics.properties import R_AIR
 from physics.solver import OperatingPoint
 from physics.performance import DEFAULT_FAN_RATING_W
 
 DEFAULTS = dict(
-    shape="A", fan_on=True, speed_mode="test_section", speed=27.5, T_C=20.0, v=0.8409,
+    fan_on=True, speed_mode="test_section", speed=27.5, T_C=20.0, v=0.8409,
     A_in=round(A_SETTLING_PDR, 3), A_ts=round(A_TEST_PDR, 3), A_out=round(A_EXIT_PDR, 3),
-    L_contr=round(SHAPES["A"].L_contr, 3), L_diff=round(SHAPES["A"].L_diff, 3),
+    L_contr=round(PDR_TUNNEL.L_contr, 3), L_diff=round(PDR_TUNNEL.L_diff, 3),
     Q_kW=0.0, fan_eff=0.75, fan_rating_kW=DEFAULT_FAN_RATING_W / 1e3,
     include_losses=True, n_cells=400,
 )
@@ -34,17 +34,6 @@ def load_params(params):
     for k, v in params.items():
         if k in DEFAULTS:
             st.session_state["c_" + k] = v
-    sh = params.get("shape")
-    if sh and "L_contr" not in params:
-        st.session_state["c_L_contr"] = round(SHAPES[sh].L_contr, 3)
-        st.session_state["c_L_diff"] = round(SHAPES[sh].L_diff, 3)
-
-
-def _on_shape_change():
-    sh = st.session_state["c_shape"]
-    if "L_contr" not in st.session_state["locked"]:
-        st.session_state["c_L_contr"] = round(SHAPES[sh].L_contr, 3)
-        st.session_state["c_L_diff"] = round(SHAPES[sh].L_diff, 3)
 
 
 def _reset():
@@ -52,9 +41,7 @@ def _reset():
     m = st.session_state.get("mission")
     if m is not None:
         from game.missions import MISSION_BY_KEY
-        setup = MISSION_BY_KEY[m].setup
-        sh = SHAPES[setup["shape"]]
-        load_params(dict(DEFAULTS, L_contr=round(sh.L_contr, 3), L_diff=round(sh.L_diff, 3), **setup))
+        load_params(dict(DEFAULTS, **MISSION_BY_KEY[m].setup))
     else:
         load_params(DEFAULTS)
     st.session_state["locked"] = keep_locked
@@ -62,8 +49,7 @@ def _reset():
 
 def build_case(params):
     """Convert UI parameters (C, kW, ...) into physics objects."""
-    base = SHAPES[params["shape"]]
-    geom = base.with_changes(A_in=params["A_in"], A_ts=params["A_ts"], A_out=params["A_out"],
+    geom = PDR_TUNNEL.with_changes(A_in=params["A_in"], A_ts=params["A_ts"], A_out=params["A_out"],
                              L_contr=params["L_contr"], L_diff=params["L_diff"])
     op = OperatingPoint(T_in=params["T_C"] + 273.15, v_in=params["v"], speed=params["speed"],
                         speed_mode=params["speed_mode"], Q_wall=params["Q_kW"] * 1e3,
@@ -83,11 +69,9 @@ def control_panel(show_save=True):
     c2.button("↺ Reset", on_click=_reset, use_container_width=True,
               help="Reset all controls to the starting values.")
 
-    sb.radio("Nozzle + diffuser shape", ["A", "B"], key="c_shape", horizontal=True,
-             format_func=lambda k: SHAPES[k].name.split(" - ")[0] + " · " +
-             SHAPES[k].name.split(" - ")[1].split(" (")[0],
-             on_change=_on_shape_change, disabled="shape" in L)
-    sb.caption(SHAPE_BLURBS[st.session_state["c_shape"]])
+    sb.caption(f"Tunnel geometry: smooth 5th-order contraction "
+               f"({st.session_state['c_L_contr'] / FT:.1f} ft) and straight diffuser "
+               f"({st.session_state['c_L_diff'] / FT:.2f} ft). PDR design: 12 ft and 11.45 ft.")
 
     sb.markdown("**Flow speed**")
     sb.radio("Speed set-point", ["test_section", "inlet"], key="c_speed_mode", horizontal=True,

@@ -16,7 +16,7 @@ import pandas as pd
 import streamlit as st
 import streamlit.components.v1 as components
 
-from physics.geometry import SHAPES, SHAPE_BLURBS, FT
+from physics.geometry import PDR_TUNNEL, GEOMETRY_BLURB, FT
 from physics.properties import CP_AIR, R_AIR
 from physics.solver import solve, ChokedFlowError, InvalidInputError
 from physics.performance import evaluate, DESIGN_FLOW_M3S
@@ -164,12 +164,12 @@ def results_view(params, sol, perf, res, score, key="main"):
     metric_row(perf, score)
     st.write("")
     show_warnings(perf)
-    components.html(render([tunnel_payload(sol, perf, SHAPES[params["shape"]].name)], key=key),
+    components.html(render([tunnel_payload(sol, perf, "PDR wind tunnel")], key=key),
                     height=410)
     tabs = st.tabs(["📈 Axial profiles", "🔧 Nozzle & diffuser states", "⚡ Energy & losses",
                     "🌡️ T–s diagram", "📊 Performance sweeps", "✅ Conservation & score"])
     with tabs[0]:
-        st.plotly_chart(plots.axial_profiles([sol], [SHAPES[params["shape"]].name]),
+        st.plotly_chart(plots.axial_profiles([sol], ["PDR wind tunnel"]),
                         use_container_width=True)
         st.caption("Mass conservation: ρAV = const, so V rises ×CR through the nozzle and falls "
                    "×1/AR through the diffuser. Static pressure mirrors V (Bernoulli), while total "
@@ -179,10 +179,10 @@ def results_view(params, sol, perf, res, score, key="main"):
     with tabs[2]:
         c1, c2 = st.columns(2)
         c1.plotly_chart(plots.energy_exchange(sol), use_container_width=True)
-        c2.plotly_chart(plots.loss_breakdown([perf], [SHAPES[params["shape"]].name.split(" - ")[0]]),
+        c2.plotly_chart(plots.loss_breakdown([perf], ["PDR wind tunnel"]),
                         use_container_width=True)
     with tabs[3]:
-        st.plotly_chart(plots.ts_diagram([sol], [SHAPES[params["shape"]].name]),
+        st.plotly_chart(plots.ts_diagram([sol], ["PDR wind tunnel"]),
                         use_container_width=True)
         st.caption("Static temperature drops in the nozzle (enthalpy → kinetic energy) and recovers in "
                    "the diffuser. Entropy only increases (2nd law); the horizontal spread is the "
@@ -223,18 +223,18 @@ def page_home():
         "The contraction section of the low-speed wind tunnel is modeled as a nozzle, trading "
         "enthalpy and pressure for speed so that it can reach a max speed within the test section. "
         "The diffuser at the end of the wind tunnel reverses this process to interface with the fan. "
-        "Change the area, speed, different nozzle/diffuser shapes, and see the visualizations within "
+        "Change the area, speed, different nozzle/diffuser sizes, and see the visualizations within "
         "the model of how different parameters change features of the wind tunnel.")
-    components.html(render([tunnel_payload(*_home_case(), "PDR tunnel - Shape A at 27.5 m/s")],
+    components.html(render([tunnel_payload(*_home_case(), "PDR tunnel at 27.5 m/s")],
                            key="home", height=330), height=380)
     cols = st.columns(4)
     cards = [
         ("🧪 Free Play", "Free Play", "Operate the tunnel with no restrictions. Change temperature, "
-         "speed, specific volume, areas and shape. Save runs for comparison."),
+         "speed, specific volume and areas. Save runs for comparison."),
         ("🎯 Mission Mode", "Mission Mode", "Five engineering missions: hit the design point, "
          "handle a hot day, fix a stalled diffuser, repair an inefficient tunnel, beat ER 2.6."),
-        ("⚖️ Comparison", "Comparison", "Run two cases side by side (Shape A vs Shape B by default) "
-         "and compare P, T, v, mass flow, energy transfer, fan work and efficiency."),
+        ("⚖️ Comparison", "Comparison", "Run two operating cases side by side (PDR design vs a larger "
+         "diffuser exit by default) and compare P, T, v, mass flow, energy transfer, fan work and efficiency."),
         ("✅ Validation", "Validation", "Mass & energy conservation, 2nd law, Bernoulli limit, "
          "isentropic limit, grid convergence and solver-tolerance studies."),
     ]
@@ -268,7 +268,7 @@ def page_free_play():
             st.session_state["history"].append(dict(label=label, params=params))
             st.toast(f"Saved '{label}' - open Comparison to use it.")
     with c1:
-        st.markdown(f"**{SHAPES[params['shape']].name}** · intake {params['T_C']:.1f} °C, "
+        st.markdown(f"**PDR wind tunnel** · intake {params['T_C']:.1f} °C, "
                     f"v = {params['v']:.3f} m³/kg, P = {sol.op.P_in/1e3:.2f} kPa · "
                     f"ṁ = {perf.mdot:.2f} kg/s")
     results_view(params, sol, perf, res, score, key="free")
@@ -278,7 +278,7 @@ def page_free_play():
             for h in st.session_state["history"]:
                 s2, p2, r2, e2 = run(h["params"])
                 if p2:
-                    rows.append(dict(Run=h["label"], Shape=h["params"]["shape"], **{
+                    rows.append(dict(Run=h["label"], **{
                         "V_ts [m/s]": p2.V_ts, "Q [m³/s]": p2.Q_ts, "Fan [kW]": p2.fan_power_shaft / 1e3,
                         "ER": p2.energy_ratio, "Cp": p2.diffuser_Cp,
                         "Score": engineering_score(s2.geom, p2, r2).total}))
@@ -289,9 +289,7 @@ def _start_mission(key):
     m = MISSION_BY_KEY[key]
     st.session_state["mission"] = key
     st.session_state["locked"] = set(m.locked)
-    sh = SHAPES[m.setup["shape"]]
-    ctl.load_params(dict(ctl.DEFAULTS, L_contr=round(sh.L_contr, 3), L_diff=round(sh.L_diff, 3),
-                         **m.setup))
+    ctl.load_params(dict(ctl.DEFAULTS, **m.setup))
     st.session_state["mission_submitted"] = None
 
 
@@ -356,11 +354,16 @@ def page_missions():
     results_view(params, sol, perf, res, score, key="mission")
 
 
-CASE_KEYS = ["shape", "speed", "T_C", "v", "A_in", "A_ts", "A_out"]
+CASE_DEFAULTS = {
+    1: dict(name="PDR design", speed=27.5, T_C=20.0, v=0.8409, A_out=ctl.DEFAULTS["A_out"]),
+    2: dict(name="Larger diffuser exit", speed=27.5, T_C=20.0, v=0.8409, A_out=2.8),
+}
 
 
-def _case_controls(col, idx, default_shape):
+def _case_controls(col, idx):
+    """Controls for one comparison case (same PDR tunnel, different operating point)."""
     p0 = ctl.DEFAULTS
+    d = CASE_DEFAULTS[idx]
     k = f"cmp{idx}_"
     st.session_state.setdefault(k + "src", "Custom")
     with col:
@@ -370,33 +373,33 @@ def _case_controls(col, idx, default_shape):
         base = dict(p0)
         if src != "Custom":
             base = dict(next(h["params"] for h in st.session_state["history"] if h["label"] == src))
-            return base
-        shape = st.radio("Shape", ["A", "B"], index=0 if default_shape == "A" else 1, key=k + "shape",
-                         horizontal=True, format_func=lambda s: SHAPES[s].name.split(" (")[0])
-        st.caption(SHAPE_BLURBS[shape])
+            return base, src
+        name = st.text_input("Case name", d["name"], key=k + "name")
         a, b = st.columns(2)
-        speed = a.slider("Test-section speed [m/s]", 1.0, 70.0, 27.5, 0.1, key=k + "speed")
-        T_C = a.slider("Temperature [°C]", -20.0, 60.0, 20.0, 0.5, key=k + "T")
-        v = a.slider("Specific volume [m³/kg]", 0.60, 1.20, 0.8409, 0.001, key=k + "v", format="%.3f")
+        speed = a.slider("Test-section speed [m/s]", 1.0, 70.0, d["speed"], 0.1, key=k + "speed")
+        T_C = a.slider("Temperature [°C]", -20.0, 60.0, d["T_C"], 0.5, key=k + "T")
+        v = a.slider("Specific volume [m³/kg]", 0.60, 1.20, d["v"], 0.001, key=k + "v", format="%.3f")
+        L_diff = a.slider("Diffuser length [m]", 0.5, 8.0, p0["L_diff"], 0.01, key=k + "Ld")
         A_in = b.slider("Nozzle inlet area A₁ [m²]", 3.0, 16.0, p0["A_in"], 0.01, key=k + "A1")
         A_ts = b.slider("Test-section area A₂ [m²]", 0.6, 3.0, p0["A_ts"], 0.001, key=k + "A2",
                         format="%.3f")
-        A_out = b.slider("Diffuser exit area A₃ [m²]", 0.6, 5.0, p0["A_out"], 0.001, key=k + "A3",
+        A_out = b.slider("Diffuser exit area A₃ [m²]", 0.6, 5.0, d["A_out"], 0.001, key=k + "A3",
                          format="%.3f")
-        base.update(shape=shape, speed=speed, T_C=T_C, v=v, A_in=A_in, A_ts=A_ts, A_out=A_out,
-                    speed_mode="test_section", fan_on=True,
-                    L_contr=round(SHAPES[shape].L_contr, 3), L_diff=round(SHAPES[shape].L_diff, 3))
-        return base
+        base.update(speed=speed, T_C=T_C, v=v, A_in=A_in, A_ts=A_ts, A_out=A_out, L_diff=L_diff,
+                    speed_mode="test_section", fan_on=True)
+        return base, name
 
 
 def page_comparison():
     st.title("⚖️ Comparison Mode")
-    st.caption("Two independent tunnels solved with the same model. Defaults compare Shape A "
-               "(PDR) with Shape B (compact) at the same test-section speed.")
+    st.caption("Two operating cases of the PDR tunnel solved with the same model. By default "
+               "Case 2 enlarges the diffuser exit from 5×5 ft (2.32 m²) to 2.8 m² at the same "
+               "test-section speed. Change any speed, temperature, specific volume, area or "
+               "diffuser length to compare other conditions.")
     with st.expander("Case set-up", expanded=True):
         c1, c2 = st.columns(2)
-        pa = _case_controls(c1, 1, "A")
-        pb = _case_controls(c2, 2, "B")
+        pa, na = _case_controls(c1, 1)
+        pb, nb = _case_controls(c2, 2)
     out = []
     for p in (pa, pb):
         sol, perf, res, err = run(p)
@@ -404,8 +407,7 @@ def page_comparison():
             st.error(f"⛔ A case is physically invalid: {err}")
             return
         out.append((p, sol, perf, res, engineering_score(sol.geom, perf, res)))
-    labels = [f"Case 1 · {SHAPES[pa['shape']].name.split(' - ')[0]}",
-              f"Case 2 · {SHAPES[pb['shape']].name.split(' - ')[0]}"]
+    labels = [f"Case 1 · {na}", f"Case 2 · {nb}"]
     components.html(render([tunnel_payload(o[1], o[2], lab, plots.CASE_COLORS[i])
                             for i, (o, lab) in enumerate(zip(out, labels))],
                            key="cmp", height=320), height=700)
@@ -553,7 +555,7 @@ def page_theory():
 5. Kinetic energy is **not** neglected - it is the whole point of a nozzle and diffuser.
 6. Flow is **compressible** in the solver (valid to M < 1); incompressible Bernoulli is used only as a validation limit.
 7. Irreversibilities are lumped as total-pressure losses: smooth-wall friction (Darcy, Prandtl law, D_h = side), honeycomb + 2 screens (K = 2.0 based on settling q), and a diffuser expansion loss k_e(θ) from Eckert, Mort & Jope (NASA TN D-8243) using the equivalent-cone half-angle.
-8. Separation in the diffuser is represented only through k_e(θ) (> 5° = separated); 3-D corner separation in a conical contraction is flagged but not modeled.
+8. Separation in the diffuser is represented only through k_e(θ) (> 5° = separated); the smooth 5th-order contraction is assumed to stay attached.
 9. Open-circuit tunnel: intake total pressure = inlet state; jet leaves the fan at intake static pressure.
 10. Fan rating (15 kW) and contraction length (12 ft) are not in the PDR and are assumed.
 """)
@@ -572,11 +574,12 @@ def page_theory():
         ["Diffuser", "4 × 4 ft → 5 × 5 ft over 11.45 ft, 2.5° half-angle"],
         ["Envelope", "≤ 50 ft long, ≤ 13 × 13 ft"],
     ], columns=["Section", "Value used"]), hide_index=True, use_container_width=True)
-    st.markdown("### The two shapes")
-    for k in "AB":
-        g = SHAPES[k]
-        st.markdown(f"**{g.name}** - {SHAPE_BLURBS[k]} Diffuser equivalent-cone half-angle "
-                    f"{g.diffuser_equiv_cone_half_angle_deg:.2f}°, total length {g.length/FT:.1f} ft.")
+    st.markdown("### Tunnel geometry")
+    g = PDR_TUNNEL
+    st.markdown(f"{GEOMETRY_BLURB} Contraction ratio {g.contraction_ratio:.0f}, diffuser area "
+                f"ratio {g.diffuser_area_ratio:.3f}, diffuser equivalent-cone half-angle "
+                f"{g.diffuser_equiv_cone_half_angle_deg:.2f}°, total length {g.length/FT:.1f} ft. "
+                "Areas and the contraction and diffuser lengths can be changed from the controls.")
 
 
 # ---------------------------------------------------------------------------

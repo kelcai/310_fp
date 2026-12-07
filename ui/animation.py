@@ -37,7 +37,6 @@ def tunnel_payload(sol, perf, label="", color="#338ced"):
         label=label, color=color, profile=_downsample(sol), stations=st,
         bounds=[round(b, 4) for b in g.stations], fan_on=bool(sol.mdot > 0),
         separated=bool(th > 5.0), sep_strength=float(min(1.0, max(0.0, (th - 5.0) / 5.0))),
-        quintic=g.contraction_profile == "quintic",
     )
 
 
@@ -141,7 +140,7 @@ function drawTunnel(t, panel, dt){{
   ctx.setLineDash([]);
 
   // section labels + dividers
-  const names = ["Settling", t.quintic ? "Contraction (nozzle, 5th-order)" : "Contraction (nozzle, conical)",
+  const names = ["Settling", "Contraction (nozzle)",
                  "Test section", "Diffuser"];
   ctx.font = "12px Inter, sans-serif"; ctx.fillStyle = "#9c9c9c"; ctx.textAlign = "center";
   for (let k = 0; k < 4; k++){{

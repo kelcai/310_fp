@@ -1,5 +1,5 @@
 """Wind-tunnel geometry: settling chamber -> contraction (nozzle) -> test
-section -> diffuser, and the two selectable nozzle/diffuser shapes.
+section -> diffuser, as laid out in the Wind Tunnel PDR.
 
 All four sections have square cross-sections in the PDR design
 (the diffuser turns square -> circle internally; we use the equivalent
@@ -28,8 +28,7 @@ A_EXIT_PDR = (5 * FT) ** 2
 @dataclass(frozen=True)
 class TunnelGeometry:
     """Complete tunnel geometry. Areas in m^2, lengths in m."""
-    name: str
-    contraction_profile: str      # "quintic" (smooth) or "linear" (conical)
+    name: str = "PDR wind tunnel"
     A_in: float = A_SETTLING_PDR  # settling chamber / contraction inlet area
     A_ts: float = A_TEST_PDR      # test-section (nozzle throat) area
     A_out: float = A_EXIT_PDR     # diffuser exit area
@@ -94,13 +93,9 @@ class TunnelGeometry:
         # contraction
         m = (x > x1) & (x < x2)
         xi = (x[m] - x1) / self.L_contr
-        if self.contraction_profile == "quintic":
-            # 5th-order polynomial: zero slope AND zero curvature at both
-            # ends -> no sudden wall-pressure gradient (no corner separation)
-            f = 10 * xi**3 - 15 * xi**4 + 6 * xi**5
-        else:
-            # straight conical walls: sharp corners at both ends
-            f = xi
+        # 5th-order polynomial: zero slope AND zero curvature at both
+        # ends -> no sudden wall-pressure gradient (no corner separation)
+        f = 10 * xi**3 - 15 * xi**4 + 6 * xi**5
         s[m] = s_in - (s_in - s_ts) * f
         # test section: constant
         s[(x >= x2) & (x <= x3)] = s_ts
@@ -119,27 +114,9 @@ class TunnelGeometry:
 
 
 # ---------------------------------------------------------------------------
-# The two shapes the player can pick from.
+# The tunnel simulated by the app (dimensions above are its defaults).
 # ---------------------------------------------------------------------------
-SHAPES = {
-    "A": TunnelGeometry(
-        name="Shape A - Smooth (PDR design)",
-        contraction_profile="quintic",
-        L_contr=12.0 * FT,
-        L_diff=11.45 * FT,
-    ),
-    "B": TunnelGeometry(
-        name="Shape B - Compact (short cone + short diffuser)",
-        contraction_profile="linear",
-        L_contr=6.0 * FT,
-        L_diff=4.0 * FT,
-    ),
-}
+PDR_TUNNEL = TunnelGeometry()
 
-SHAPE_BLURBS = {
-    "A": "Smooth 5th-order polynomial contraction (12 ft) and a long 11.45 ft "
-         "straight diffuser, matching the PDR (2.5 deg wall half-angle).",
-    "B": "Straight conical contraction (6 ft) and a short 4 ft diffuser. "
-         "Saves ~13 ft of floor space but the diffuser wall angle is ~7 deg "
-         "(separation risk) and the cone has sharp corners.",
-}
+GEOMETRY_BLURB = ("Smooth 5th-order polynomial contraction (12 ft) and an 11.45 ft straight "
+                  "diffuser, matching the PDR (2.5 deg wall half-angle).")

@@ -102,8 +102,8 @@ MISSIONS = [
         lesson="Volumetric flow Q = A V. With A_ts = 1.486 m^2 the design flow needs "
                "about 27.6 m/s - and mass conservation forces the settling chamber "
                "air to move 9x slower (CR = 9).",
-        setup=dict(_STD, shape="A", speed=15.0),
-        locked={"shape", "A_in", "A_ts", "A_out", "T_C", "v", "L_contr", "L_diff"},
+        setup=dict(_STD, speed=15.0),
+        locked={"A_in", "A_ts", "A_out", "T_C", "v", "L_contr", "L_diff"},
         check=_m1, hint="Only the speed is unlocked. Watch the Q readout."),
     Mission(
         key="m2", title="2. Hot afternoon",
@@ -112,28 +112,29 @@ MISSIONS = [
                  "but the structure is still limited to 41 m^3/s.",
         lesson="Hot air is less dense (larger v), so you need more speed for the same q. "
                "That eats into the structural flow margin: q = Q^2 / (2 v A^2).",
-        setup=dict(_STD, shape="A", speed=20.0, T_C=35.0, v=0.88),
-        locked={"shape", "A_in", "A_ts", "A_out", "T_C", "v", "L_contr", "L_diff"},
+        setup=dict(_STD, speed=20.0, T_C=35.0, v=0.88),
+        locked={"A_in", "A_ts", "A_out", "T_C", "v", "L_contr", "L_diff"},
         check=_m2, hint="q rises with V^2 but Q only with V. Find the narrow window."),
     Mission(
         key="m3", title="3. Squeeze it in",
-        briefing="Floor space forces the compact Shape B (4 ft diffuser). Its "
-                 "default 5x5 ft exit stalls. Resize the diffuser exit so the flow stays "
+        briefing="The lab is too short for the full 11.45 ft diffuser, so it has been "
+                 "cut to 4 ft. With the original 5x5 ft exit the walls now open at ~8 deg "
+                 "and the flow stalls. Resize the diffuser exit so the flow stays "
                  "attached but still recovers useful pressure.",
         lesson="Ideal recovery Cp_i = 1 - 1/AR^2 grows with area ratio, but a short "
                "diffuser with a large AR has a steep wall angle and separates "
                "(k_e jumps above 5 deg). The best design sits just under the stall angle.",
-        setup=dict(_STD, shape="B", speed=27.5),
-        locked={"shape", "A_in", "A_ts", "T_C", "v", "L_contr", "L_diff"},
+        setup=dict(_STD, speed=27.5, L_diff=round(4 * FT, 3)),
+        locked={"A_in", "A_ts", "T_C", "v", "L_contr", "L_diff"},
         check=_m3, hint="Lower A_out until the separation warning clears; check Cp."),
     Mission(
         key="m4", title="4. Fix the inefficient tunnel",
-        briefing="A previous team left this tunnel: compact shape, undersized "
-                 "settling chamber, oversized diffuser, overspeed fan. Identify every "
+        briefing="A previous team left this tunnel: undersized settling chamber, "
+                 "oversized diffuser, overspeed fan. Identify every "
                  "inefficiency and correct it.",
         lesson="Each warning maps to a physical loss: separation (expansion loss), low "
                "CR (poor flow quality), overspeed (structural load, fan power ~ V^3).",
-        setup=dict(_STD, shape="B", speed=32.0, A_in=6.0, A_out=3.6),
+        setup=dict(_STD, speed=32.0, A_in=6.0, A_out=3.6),
         locked={"T_C", "v"},
         check=_m4, hint="Read the warnings panel - each one names the fix."),
     Mission(
@@ -143,7 +144,7 @@ MISSIONS = [
         lesson="Fan power = Q (losses + exit dump). The exit dump q_out = q_ts / AR^2 "
                "usually dominates, so a bigger - but longer, still attached - diffuser "
                "is the best upgrade.",
-        setup=dict(_STD, shape="A", speed=26.0),
+        setup=dict(_STD, speed=26.0),
         locked={"T_C", "v"},
         check=_m5, hint="Open 'Advanced geometry' and trade diffuser length for exit area."),
 ]

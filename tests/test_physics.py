@@ -2,7 +2,7 @@
 import math
 import pytest
 
-from physics.geometry import SHAPES, FT
+from physics.geometry import PDR_TUNNEL, FT
 from physics.properties import CP_AIR, R_AIR, GAMMA
 from physics.solver import (solve, march, OperatingPoint, solve_subsonic_mach,
                             mass_flow_parameter, ChokedFlowError, InvalidInputError, MFP_MAX)
@@ -13,13 +13,16 @@ from game.missions import MISSIONS
 from game.scoring import engineering_score
 
 
-@pytest.fixture(params=["A", "B"])
+@pytest.fixture(params=["pdr", "short_wide_diffuser"])
 def geom(request):
-    return SHAPES[request.param]
+    """The PDR tunnel, plus a short, wide diffuser variant whose flow separates."""
+    if request.param == "pdr":
+        return PDR_TUNNEL
+    return PDR_TUNNEL.with_changes(L_diff=4 * FT, A_out=3.0)
 
 
 def test_pdr_geometry():
-    g = SHAPES["A"]
+    g = PDR_TUNNEL
     assert g.contraction_ratio == pytest.approx(9.0)
     assert g.diffuser_wall_half_angle_deg == pytest.approx(2.5, abs=0.01)   # DIF-006
     assert g.L_diff == pytest.approx(11.45 * FT)                              # DIF-003
@@ -54,7 +57,7 @@ def test_isentropic_limit(geom):
 
 
 def test_bernoulli_limit():
-    b = val.bernoulli_check(SHAPES["A"], OperatingPoint(speed=10.0))
+    b = val.bernoulli_check(PDR_TUNNEL, OperatingPoint(speed=10.0))
     assert abs(b["rel_diff"]) < 2 * b["expected_order"]
 
 
@@ -66,18 +69,18 @@ def test_target_speed_reached(geom):
 
 def test_design_point_flow():
     # 27.5 m/s in a 4x4 ft test section ~ 41 m^3/s (TSG-002)
-    p = evaluate(solve(SHAPES["A"], OperatingPoint()))
+    p = evaluate(solve(PDR_TUNNEL, OperatingPoint()))
     assert 40.0 < p.Q_ts < 41.0
 
 
 def test_grid_convergence_second_order():
-    rows, orders = val.grid_convergence(SHAPES["A"], OperatingPoint(), cells=(50, 100, 200, 400))
+    rows, orders = val.grid_convergence(PDR_TUNNEL, OperatingPoint(), cells=(50, 100, 200, 400))
     assert all(1.6 < o < 2.6 for o in orders)
     assert rows[-2]["rel_error_vs_finest"] < 1e-4
 
 
 def test_tolerance_independence():
-    rows = val.tolerance_sensitivity(SHAPES["A"], OperatingPoint(), tols=(1e-8, 1e-10, 1e-12))
+    rows = val.tolerance_sensitivity(PDR_TUNNEL, OperatingPoint(), tols=(1e-8, 1e-10, 1e-12))
     ref = rows[-1]["P0_loss"]
     assert all(abs(r["P0_loss"] - ref) / ref < 1e-7 for r in rows)
 
@@ -88,15 +91,16 @@ def test_diffuser_loss_continuous():
             diffuser_expansion_coefficient(t + 1e-9), abs=1e-6)
 
 
-def test_shape_b_separates_shape_a_does_not():
-    wa = [w.title for w in evaluate(solve(SHAPES["A"], OperatingPoint())).warnings]
-    wb = [w.title for w in evaluate(solve(SHAPES["B"], OperatingPoint())).warnings]
+def test_short_diffuser_separates_pdr_does_not():
+    wa = [w.title for w in evaluate(solve(PDR_TUNNEL, OperatingPoint())).warnings]
+    short = PDR_TUNNEL.with_changes(L_diff=4 * FT)
+    wb = [w.title for w in evaluate(solve(short, OperatingPoint())).warnings]
     assert "Diffuser flow separation" not in wa
     assert "Diffuser flow separation" in wb
 
 
 def test_nozzle_physics():
-    p = evaluate(solve(SHAPES["A"], OperatingPoint()))
+    p = evaluate(solve(PDR_TUNNEL, OperatingPoint()))
     assert p.nozzle_dP > 0 and p.nozzle_dT < 0          # pressure & T drop, V rises
     assert p.diffuser_dP > 0                            # diffuser recovers pressure
     assert p.diffuser_Cp < p.diffuser_Cp_ideal + 0.01
@@ -105,13 +109,13 @@ def test_nozzle_physics():
 
 def test_choked_and_invalid():
     with pytest.raises(ChokedFlowError):
-        solve(SHAPES["A"], OperatingPoint(speed=400.0))
+        solve(PDR_TUNNEL, OperatingPoint(speed=400.0))
     with pytest.raises(InvalidInputError):
-        solve(SHAPES["A"], OperatingPoint(T_in=-5.0))
+        solve(PDR_TUNNEL, OperatingPoint(T_in=-5.0))
 
 
 def test_fan_off():
-    sol = solve(SHAPES["A"], OperatingPoint(fan_on=False))
+    sol = solve(PDR_TUNNEL, OperatingPoint(fan_on=False))
     assert sol.mdot == 0 and sol.V.max() == 0
 
 
@@ -122,13 +126,11 @@ def test_missions_are_winnable():
         "m1": dict(speed=27.5),
         "m2": dict(speed=27.5),
         "m3": dict(A_out=1.95),
-        "m4": dict(shape="A", speed=27.0, A_in=(12 * FT) ** 2, A_out=(5 * FT) ** 2,
-                   L_contr=SHAPES["A"].L_contr, L_diff=SHAPES["A"].L_diff),
+        "m4": dict(speed=27.0, A_in=(12 * FT) ** 2, A_out=(5 * FT) ** 2),
         "m5": dict(speed=25.5, A_out=3.0, L_diff=5.0),
     }
     for m in MISSIONS:
-        sh = SHAPES[m.setup["shape"]]
-        params = dict(DEFAULTS, L_contr=sh.L_contr, L_diff=sh.L_diff, **m.setup)
+        params = dict(DEFAULTS, **m.setup)
         params.update(winners[m.key])
         g, op = build_case(params)
         sol = solve(g, op)
