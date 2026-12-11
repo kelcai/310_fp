@@ -13,6 +13,14 @@ flow respond in an animated tunnel, live plots and engineering metrics.
 
 ## Run it
 
+### Option 0 - from the ZIP, no GitHub needed
+1. Install Python 3.10 or newer from <https://www.python.org/downloads/> (on Windows tick
+   **"Add python.exe to PATH"** in the installer).
+2. Unzip the folder anywhere.
+3. **Windows:** double-click `run_windows.bat`. **Mac/Linux:** run `bash run_mac_linux.sh`.
+   The first run installs the packages (needs internet once, ~1 minute); after that it starts
+   straight away and opens `http://localhost:8501` in your browser.
+
 ### Option 1 - locally (easiest)
 ```bash
 git clone https://github.com/kelcai/310_fp.git
