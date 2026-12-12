@@ -13,24 +13,14 @@ flow respond in an animated tunnel, live plots and engineering metrics.
 
 ## Run it
 
-### Option 0 - from the ZIP, no GitHub needed
+### Option 1 - from the ZIP, no GitHub needed
 1. Install Python 3.10 or newer from <https://www.python.org/downloads/> (on Windows tick
    **"Add python.exe to PATH"** in the installer).
 2. Unzip the folder anywhere.
 3. **Windows:** double-click `run_windows.bat`. **Mac/Linux:** run `bash run_mac_linux.sh`.
    The first run installs the packages (needs internet once, ~1 minute); after that it starts
-   straight away and opens `http://localhost:8501` in your browser.
-
-### Option 1 - locally (easiest)
-```bash
-git clone https://github.com/kelcai/310_fp.git
-cd 310_fp
-python -m venv .venv && source .venv/bin/activate   # Windows: .venv\Scripts\activate
-pip install -r requirements.txt
-streamlit run app.py
-```
-Streamlit opens `http://localhost:8501`. It also prints a **Network URL**
-(`http://<your-ip>:8501`): anyone on the same Wi-Fi (e.g. classmates during the demo) can open it.
+   straight away and opens `http://localhost:8501` in your browser. The window also prints a
+   **Network URL** (`http://<your-ip>:8501`) that anyone on the same Wi-Fi can open.
 
 ### Option 2 - free public link (Streamlit Community Cloud)
 1. Push this repo to GitHub (done).
